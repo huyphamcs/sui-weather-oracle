@@ -1,5 +1,5 @@
 import { useSignAndExecuteTransaction, useSuiClient } from "@mysten/dapp-kit";
-import { Button, Container, Flex, Heading, Text, Card } from "@radix-ui/themes";
+import { Button, Container, Flex, Heading, Text, Card, TextField } from "@radix-ui/themes";
 import { useState, useEffect } from "react";
 import { Transaction } from "@mysten/sui/transactions";
 
@@ -28,6 +28,7 @@ interface CityWeatherData {
 }
 
 export function UserPage() {
+  const [cityName, setCityName] = useState("Ho Chi Minh City");
   const [geoId, setGeoId] = useState<number | null>(null);
   const [weatherData, setWeatherData] = useState<CityWeatherData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -36,25 +37,30 @@ export function UserPage() {
   const suiClient = useSuiClient();
 
   // Fetch geo_id from OpenWeatherMap API
-  useEffect(() => {
-    const fetchGeoId = async () => {
-      try {
-        const response = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?q=Ho Chi Minh City&appid=${OPENWEATHER_API_KEY}`
-        );
-        if (!response.ok) {
-          throw new Error("Failed to fetch geo_id");
-        }
-        const data = await response.json();
-        setGeoId(data.id);
-      } catch (err) {
-        console.error("Error fetching geo_id:", err);
-        // Fallback to a default value if API fails
-        setGeoId(1566083);
-      }
-    };
+  const fetchGeoId = async (city: string) => {
+    setLoading(true);
+    setError(null);
+    setWeatherData(null);
 
-    fetchGeoId();
+    try {
+      const response = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${OPENWEATHER_API_KEY}`
+      );
+      if (!response.ok) {
+        throw new Error(`City "${city}" not found. Please check the city name.`);
+      }
+      const data = await response.json();
+      setGeoId(data.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to fetch city data");
+      setGeoId(null);
+      setLoading(false);
+    }
+  };
+
+  // Initial fetch on mount
+  useEffect(() => {
+    fetchGeoId("Ho Chi Minh City");
   }, []);
 
   useEffect(() => {
@@ -171,35 +177,6 @@ export function UserPage() {
     return "Unknown";
   };
 
-  if (loading) {
-    return (
-      <Container my="2">
-        <Heading mb="2">Weather Oracle - User View</Heading>
-        <Text>Loading weather data...</Text>
-      </Container>
-    );
-  }
-
-  if (error) {
-    return (
-      <Container my="2">
-        <Heading mb="2">Weather Oracle - User View</Heading>
-        <Card>
-          <Text color="red">{error}</Text>
-        </Card>
-      </Container>
-    );
-  }
-
-  if (!weatherData) {
-    return (
-      <Container my="2">
-        <Heading mb="2">Weather Oracle - User View</Heading>
-        <Text>No weather data available. Please check back later.</Text>
-      </Container>
-    );
-  }
-
   return (
     <Container my="2">
       <Heading mb="4">Weather Oracle - User View</Heading>
@@ -207,10 +184,41 @@ export function UserPage() {
       <Flex direction="column" gap="4">
         <Card>
           <Flex direction="column" gap="3">
-            <Heading size="4">{weatherData.name}, {weatherData.country}</Heading>
-            <Text size="2" color="gray">Last updated: {formatTimestamp(weatherData.dt)}</Text>
+            <Heading size="3">Search City Weather</Heading>
+            <Text size="2">Enter a city name to view its weather data from the blockchain</Text>
+            <TextField.Root
+              placeholder="Enter city name (e.g., Ho Chi Minh City, London, Tokyo)"
+              value={cityName}
+              onChange={(e) => setCityName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && cityName.trim() && !loading) {
+                  fetchGeoId(cityName);
+                }
+              }}
+            />
+            <Button
+              onClick={() => fetchGeoId(cityName)}
+              disabled={loading || !cityName.trim()}
+            >
+              {loading ? "Loading..." : "View Weather"}
+            </Button>
           </Flex>
         </Card>
+
+        {error && (
+          <Card>
+            <Text color="red">{error}</Text>
+          </Card>
+        )}
+
+        {weatherData && (
+          <>
+            <Card>
+              <Flex direction="column" gap="3">
+                <Heading size="4">{weatherData.name}, {weatherData.country}</Heading>
+                <Text size="2" color="gray">Last updated: {formatTimestamp(weatherData.dt)}</Text>
+              </Flex>
+            </Card>
 
         <Card>
           <Flex direction="column" gap="2">
@@ -249,15 +257,17 @@ export function UserPage() {
           </Flex>
         </Card>
 
-        <Card>
-          <Flex direction="column" gap="3">
-            <Heading size="3">Mint Weather NFT</Heading>
-            <Text size="2">Create a permanent snapshot of the current weather data as an NFT</Text>
-            <Button onClick={handleMintNFT}>
-              Mint Weather NFT
-            </Button>
-          </Flex>
-        </Card>
+            <Card>
+              <Flex direction="column" gap="3">
+                <Heading size="3">Mint Weather NFT</Heading>
+                <Text size="2">Create a permanent snapshot of the current weather data as an NFT</Text>
+                <Button onClick={handleMintNFT}>
+                  Mint Weather NFT
+                </Button>
+              </Flex>
+            </Card>
+          </>
+        )}
       </Flex>
     </Container>
   );

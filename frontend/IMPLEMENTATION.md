@@ -9,8 +9,9 @@ The frontend is a React + TypeScript dApp that integrates with the Sui blockchai
 ## Features Implemented
 
 ### 1. User Page
-- Displays weather data stored on-chain for Ho Chi Minh City
-- Fetches geo_id dynamically from OpenWeatherMap API
+- **City search functionality** - Users can search for any city weather data stored on-chain
+- Text input field with Enter key support for quick searches
+- Fetches geo_id dynamically from OpenWeatherMap API for any city
 - Reads weather data from blockchain using `get_city_by_oracle()` function
 - Displays comprehensive weather information including:
   - Temperature, pressure, humidity
@@ -19,16 +20,20 @@ The frontend is a React + TypeScript dApp that integrates with the Sui blockchai
   - Geographic coordinates
   - Last update timestamp
 - NFT minting functionality (requires wallet signature)
+- Default city: Ho Chi Minh City (loaded on page load)
 
 ### 2. Admin Page
 - Restricted access - only shows to users with AdminCap
 - Verifies admin status by checking for `${PACKAGE_ID}::weather_oracle::AdminCap` object ownership
-- "Fetch Weather Data" button to retrieve data from OpenWeatherMap API
-- Preview of fetched weather data before updating on-chain
+- **City input field** - Admin can add/update weather data for any city
+- Text input with Enter key support for quick fetching
+- "Fetch Weather Data" button to retrieve data from OpenWeatherMap API for the specified city
+- Preview of fetched weather data before updating on-chain (includes geo_id and coordinates)
 - "Update On-Chain" button workflow:
   1. Attempts to add city if it doesn't exist (calls `add_city()`)
   2. Updates weather data on-chain (calls `update()`)
   3. All operations require transaction signatures
+- Default city: Ho Chi Minh City
 
 ### 3. Wallet Integration
 - Connect wallet functionality using @mysten/dapp-kit
@@ -121,11 +126,24 @@ Uses `@mysten/sui/transactions` Transaction builder:
 - All blockchain operations require wallet signatures (admin updates and NFT minting)
 - The original WalletStatus and OwnedObjects components are preserved but not displayed by default
 
+## Recent Updates
+
+### Multi-City Support
+- Both Admin and User pages now support querying any city, not just Ho Chi Minh City
+- City name input fields added with:
+  - Real-time validation
+  - Enter key submission
+  - URL-encoded city names for API calls
+  - Error handling for invalid/not-found cities
+- geo_id is dynamically fetched from OpenWeatherMap API based on city input
+- Each city is stored separately on-chain with its unique geo_id
+
 ## Future Improvements
 
 - Add error handling for failed transactions
 - Implement retry logic for API calls
-- Add loading states for blockchain operations
 - Display transaction status/confirmation
-- Support for multiple cities
 - Enhanced UI/UX with weather icons and better formatting
+- City autocomplete/suggestions
+- Recently searched cities history
+- Support for country codes in city search (e.g., "London,UK" vs "London,CA")

@@ -1,5 +1,5 @@
 import { useCurrentAccount, useSuiClientQuery, useSignAndExecuteTransaction } from "@mysten/dapp-kit";
-import { Button, Container, Flex, Heading, Text, Card } from "@radix-ui/themes";
+import { Button, Container, Flex, Heading, Text, Card, TextField } from "@radix-ui/themes";
 import { useState } from "react";
 import { Transaction } from "@mysten/sui/transactions";
 
@@ -39,6 +39,7 @@ interface WeatherData {
 
 export function AdminPage() {
   const account = useCurrentAccount();
+  const [cityName, setCityName] = useState("Ho Chi Minh City");
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,14 +64,19 @@ export function AdminPage() {
   );
 
   const fetchWeatherData = async () => {
+    if (!cityName.trim()) {
+      setError("Please enter a city name");
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(
-        `https://api.openweathermap.org/data/2.5/weather?q=Ho Chi Minh City&appid=${OPENWEATHER_API_KEY}`
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cityName)}&appid=${OPENWEATHER_API_KEY}`
       );
       if (!response.ok) {
-        throw new Error("Failed to fetch weather data");
+        throw new Error(`Failed to fetch weather data for ${cityName}. Please check the city name.`);
       }
       const data = await response.json();
       setWeatherData(data);
@@ -248,8 +254,18 @@ export function AdminPage() {
         <Card>
           <Flex direction="column" gap="3">
             <Heading size="3">Fetch Weather Data</Heading>
-            <Text size="2">Fetch current weather data from OpenWeatherMap API for Ho Chi Minh City</Text>
-            <Button onClick={fetchWeatherData} disabled={loading}>
+            <Text size="2">Enter a city name to fetch current weather data from OpenWeatherMap API</Text>
+            <TextField.Root
+              placeholder="Enter city name (e.g., Ho Chi Minh City, London, Tokyo)"
+              value={cityName}
+              onChange={(e) => setCityName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !loading) {
+                  fetchWeatherData();
+                }
+              }}
+            />
+            <Button onClick={fetchWeatherData} disabled={loading || !cityName.trim()}>
               {loading ? "Fetching..." : "Fetch Weather Data"}
             </Button>
           </Flex>
@@ -261,10 +277,12 @@ export function AdminPage() {
               <Heading size="3">Weather Data Preview</Heading>
               <Text size="2"><strong>City:</strong> {weatherData.name}</Text>
               <Text size="2"><strong>Country:</strong> {weatherData.sys.country}</Text>
+              <Text size="2"><strong>Geo ID:</strong> {weatherData.id}</Text>
               <Text size="2"><strong>Temperature:</strong> {(weatherData.main.temp - 273.15).toFixed(2)}°C</Text>
               <Text size="2"><strong>Pressure:</strong> {weatherData.main.pressure} hPa</Text>
               <Text size="2"><strong>Humidity:</strong> {weatherData.main.humidity}%</Text>
               <Text size="2"><strong>Weather ID:</strong> {weatherData.weather[0].id}</Text>
+              <Text size="2"><strong>Coordinates:</strong> {weatherData.coord.lat.toFixed(2)}°, {weatherData.coord.lon.toFixed(2)}°</Text>
 
               <Button onClick={handleFetchAndUpdate} disabled={loading}>
                 {loading ? "Updating..." : "Update On-Chain"}
